@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// ADMIN: users + all data. FINANCE_MANAGER: org-wide entries + analytics. ANALYST: all records + insights + own CRUD. VIEWER: dashboard summary only (scoped).
+enum Role {
+  ADMIN
+  FINANCE_MANAGER
+  ANALYST
+  VIEWER
+}
+
+enum EntryType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id           String           @id @default(cuid())
+  email        String           @unique
+  passwordHash String
+  name         String
+  role         Role
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  entries      FinancialEntry[]
+}
+
+model FinancialEntry {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        EntryType
+  amount      Float
+  currency    String    @default("USD")
+  category    String
+  description String?
+  occurredAt  DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([occurredAt])
+  @@index([category])
+}
